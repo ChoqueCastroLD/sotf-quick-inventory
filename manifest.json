@@ -2,7 +2,7 @@
   "id": "QuickInventory",
   "name": "Quick Inventory",
   "author": "sotf-mods.com",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "A fast 2D inventory with a crafting cloth: drag or right click items onto it and craft from the result plate. Painted icons for every item, icon filters, type-to-search and tooltips. Opens instantly.",
   "loaderVersion": "0.8.6",
   "type": "Mod",

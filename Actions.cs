@@ -50,8 +50,7 @@ public static class Actions
                 Hotkeys.DoConsumedItemHotkey(-1, id);
                 return;
             case LeftClickCommands.wear:
-                if (d._type.HasFlag(Types.Armor)) WearArmour(inv, id);
-                else Hotkeys.TriggerItemHotkeyFromInventory(-1, id);
+                Wear(inv, d);
                 return;
             default:
                 Grid.Close(true);
@@ -75,14 +74,30 @@ public static class Actions
                 Hotkeys.DoConsumedItemHotkey(-1, id);
                 return;
             case RightClickCommands.Wear:
-                if (d._type.HasFlag(Types.Armor)) WearArmour(inv, id);
-                else Hotkeys.TriggerItemHotkeyFromInventory(-1, id);
+                Wear(inv, d);
                 return;
             default: // Combine, Open, Remove need the crafting mat.
                 Grid.Close(true);
                 inv.Open();
                 return;
         }
+    }
+
+    // Clothes go on the body through the clothing system (the hotkey path would put them in the hand).
+    // Verified live: TryWearClothingPiece(id, true) takes it out of the inventory and puts back what it replaces.
+    static Sons.Wearable.Clothing.PlayerClothingSystem _clothing;
+
+    static void Wear(PlayerInventory inv, ItemData d)
+    {
+        var id = d._id;
+        if (d._type.HasFlag(Types.Armor)) { WearArmour(inv, id); return; }
+        if (d._type.HasFlag(Types.Clothing))
+        {
+            if (!_clothing && LocalPlayer.Transform) _clothing = LocalPlayer.Transform.GetComponentInChildren<Sons.Wearable.Clothing.PlayerClothingSystem>(true);
+            if (_clothing && _clothing.TryWearClothingPiece(id, true)) return;
+            if (_clothing) { Fx.Sound("event:/ui/menu/back"); return; }
+        }
+        Hotkeys.TriggerItemHotkeyFromInventory(-1, id);
     }
 
     // Armour has no hotkey path: the game puts it on from the 3D mat's armour item, which then takes the piece away.
