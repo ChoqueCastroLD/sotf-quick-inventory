@@ -1,4 +1,6 @@
+using System.Collections;
 using FMODUnity;
+using RedLoader;
 using TheForest.Utils;
 using UnityEngine;
 using UnityEngine.UI;
@@ -137,6 +139,31 @@ static class Fx
         if (LocalPlayer.MainCamTr && FMOD_StudioSystem.TryGetInstance(out var fmod, false)) fmod.PlayOneShot(path, LocalPlayer.MainCamTr.position, null);
     }
 
+    // The cog sound loops until stopped: a short spin, cut when it ends, when the grid closes or the game is left.
+    static FMOD.Studio.EventInstance _spin;
+    static int _spinGen;
+
+    public static void Spin()
+    {
+        StopSpin();
+        if (!LocalPlayer.MainCamTr || !FMOD_StudioSystem.TryGetInstance(out var fmod, false)) return;
+        _spin = fmod.PlayOneShot("event:/ui/ingame/ui_cog_spin", LocalPlayer.MainCamTr.position, null);
+        StopLater(++_spinGen).RunCoro();
+    }
+
+    static IEnumerator StopLater(int g)
+    {
+        yield return new WaitForSecondsRealtime(0.7f);
+        if (g == _spinGen) StopSpin();
+    }
+
+    public static void StopSpin()
+    {
+        _spinGen++;
+        if (_spin.isValid()) _spin.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+        _spin = default;
+    }
+
     public static void Tick()
     {
         var now = Time.unscaledTime;
@@ -190,6 +217,7 @@ static class Fx
 
     public static void Clear()
     {
+        StopSpin();
         for (var pass = 0; pass < 4 && Tweens.Count > 0; pass++)
         {
             var all = Tweens.ToArray();

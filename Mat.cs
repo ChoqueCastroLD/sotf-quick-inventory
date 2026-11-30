@@ -150,7 +150,7 @@ public static class Mat
         {
             Fx.Scale(_cog.rectTransform, 1, 0.2f);
             Fx.Scale(_plateInner, 1, 1.12f);
-            Fx.Sound("event:/ui/ingame/ui_cog_spin");
+            Fx.Spin();
         }
         _ready = ready;
     }

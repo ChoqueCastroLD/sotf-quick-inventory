@@ -1,4 +1,6 @@
+using Sons.Inventory;
 using Sons.Items.Core;
+using TheForest.Utils;
 using TheForest.Items.Inventory;
 using UnityEngine;
 using static ItemUiData;
@@ -48,7 +50,8 @@ public static class Actions
                 Hotkeys.DoConsumedItemHotkey(-1, id);
                 return;
             case LeftClickCommands.wear:
-                Hotkeys.TriggerItemHotkeyFromInventory(-1, id);
+                if (d._type.HasFlag(Types.Armor)) WearArmour(inv, id);
+                else Hotkeys.TriggerItemHotkeyFromInventory(-1, id);
                 return;
             default:
                 Grid.Close(true);
@@ -72,13 +75,38 @@ public static class Actions
                 Hotkeys.DoConsumedItemHotkey(-1, id);
                 return;
             case RightClickCommands.Wear:
-                Hotkeys.TriggerItemHotkeyFromInventory(-1, id);
+                if (d._type.HasFlag(Types.Armor)) WearArmour(inv, id);
+                else Hotkeys.TriggerItemHotkeyFromInventory(-1, id);
                 return;
             default: // Combine, Open, Remove need the crafting mat.
                 Grid.Close(true);
                 inv.Open();
                 return;
         }
+    }
+
+    // Armour has no hotkey path: the game puts it on from the 3D mat's armour item, which then takes the piece away.
+    // Those items sit inactive under the inventory until the mat is first opened, so their references are filled here.
+    // Verified live: TryPerformAction equips the next free slot but leaves the count alone.
+    static readonly Dictionary<int, InventoryArmourItem> Armour = new();
+
+    static void WearArmour(PlayerInventory inv, int id)
+    {
+        if (!Armour.TryGetValue(id, out var it) || !it)
+        {
+            Armour.Clear();
+            foreach (var a in inv.GetComponentsInChildren<InventoryArmourItem>(true))
+                if (a.transform.parent && a.transform.parent.name == "InventoryLayoutGroups" && !Armour.ContainsKey(a._itemId)) Armour[a._itemId] = a;
+            if (!Armour.TryGetValue(id, out it)) return;
+        }
+        var sys = LocalPlayer.Stats ? LocalPlayer.Stats.ArmourSystem : null;
+        var one = inv._itemInstanceManager.GetSingleInstance(id);
+        if (!sys || one == null) return;
+        if (!it._armourSystem) it._armourSystem = sys;
+        if (!it._playerAnimator) it._playerAnimator = LocalPlayer.Animator;
+        if (!it._armourPiece) it._armourPiece = sys.GetArmourPieceById(id);
+        if (it.TryPerformAction(one, false)) inv.RemoveItem(id, 1, false, false, false, null, false);
+        else Fx.Sound("event:/ui/menu/back");
     }
 
     // Only one that is not in your hands.

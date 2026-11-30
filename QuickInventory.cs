@@ -10,7 +10,7 @@ public class QuickInventory : SonsMod
     public QuickInventory() => HarmonyPatchAll = true;
 
     protected override void OnSdkInitialized() =>
-        SdkEvents.OnSonsSceneInitialized.Subscribe(_ => Grid.Reset());
+        SdkEvents.OnSonsSceneInitialized.Subscribe(_ => { Fx.StopSpin(); Grid.Reset(); });
 
     protected override void OnGameStart() => Safe(() => Grid.Warm(TheForest.Utils.LocalPlayer.Inventory));
 
